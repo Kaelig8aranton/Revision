@@ -1,0 +1,2648 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Révision – Multi matières</title>
+  <style>
+    :root {
+      --bg-page: #0f172a;
+      --bg-surface: #020617;
+      --bg-elevated: #111827;
+      --border-subtle: #1f2937;
+      --border-default: #374151;
+      --border-hover: #4b5563;
+      --accent-focus: #60a5fa;
+      --text-primary: #e5e7eb;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      --shadow-card: 0 20px 40px rgba(0, 0, 0, 0.5);
+    }
+    /* Fonds noirs (#000) pour OLED ; texte et bordures en gris / blanc */
+    html.theme-oled {
+      --bg-page: #000000;
+      --bg-surface: #000000;
+      --bg-elevated: #000000;
+      --border-subtle: #333333;
+      --border-default: #525252;
+      --border-hover: #737373;
+      --accent-focus: #a3a3a3;
+      --text-primary: #fafafa;
+      --text-secondary: #d4d4d4;
+      --text-muted: #a3a3a3;
+      --shadow-card: 0 0 0 1px #262626;
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      align-items: stretch;
+      justify-content: flex-start;
+      padding: 16px;
+    }
+    .card {
+      background: var(--bg-surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      padding: 20px 22px 16px;
+      max-width: 1400px;
+      width: calc(100vw - 32px);
+      height: calc(100vh - 32px);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .selectors {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      margin-bottom: 4px;
+      font-size: 14px;
+      flex: 0 0 auto;
+    }
+    .selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 180px;
+      flex: 1;
+    }
+    .selector-group label {
+      color: var(--text-secondary);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .selector-group select {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: var(--text-primary);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .selector-group select:hover {
+      border-color: var(--border-hover);
+    }
+    .selector-group select:focus {
+      outline: none;
+      border-color: var(--accent-focus);
+    }
+    .selector-group select[multiple] {
+      min-height: 90px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+    .image-container {
+      margin-top: 0;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      min-height: 200px;
+      max-height: none;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .image-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .pdf-viewer {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    .pdf-viewer.single-page {
+      padding: 0;
+      gap: 0;
+    }
+    .pdf-viewer canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      background: #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      flex: 0 0 auto;
+    }
+    .pdf-viewer.single-page canvas {
+      margin: auto;
+      box-shadow: none;
+    }
+    .image-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 11px;
+      background: #ffffff;
+    }
+    /* Noir ↔ blanc (documents type scan/PDF) pour lecture nocturne */
+    .image-container img.inverted,
+    .pdf-viewer.inverted canvas,
+    .image-container iframe.inverted {
+      filter: invert(1);
+    }
+    .controls {
+      margin-top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      flex: 0 0 auto;
+    }
+    kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,"Liberation Mono","Courier New",monospace;
+    }
+    .theme-toolbar-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      margin-bottom: 2px;
+    }
+    .toolbar-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: var(--text-primary);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .toolbar-btn:hover {
+      border-color: var(--border-hover);
+    }
+    .toolbar-btn:focus {
+      outline: none;
+      border-color: var(--accent-focus);
+    }
+    .toolbar-btn--left {
+      text-align: left;
+    }
+    .segment-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .segment-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .segment-row span {
+      color: var(--text-secondary);
+      font-size: 12px;
+      min-width: 46px;
+    }
+    .segment-row input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent-focus);
+    }
+    .segment-row output {
+      min-width: 28px;
+      text-align: right;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+    }
+    .segment-meta {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+    .badges {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .segmented-switch {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: 6px;
+      padding: 3px;
+      gap: 3px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .segmented-switch .switch-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      color: var(--text-secondary);
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .segmented-switch .switch-btn:hover:not(.active) {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .segmented-switch .switch-btn.active {
+      background: var(--accent-focus);
+      color: #0f172a;
+      font-weight: 600;
+    }
+    html.theme-oled .segmented-switch .switch-btn.active {
+      background: #fafafa;
+      color: #000000;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="selectors">
+      <div class="selector-group">
+        <label for="subject-select">Matière</label>
+        <select id="subject-select"></select>
+      </div>
+      <div class="selector-group">
+        <label for="chapter-select">Chapitre</label>
+        <select id="chapter-select" multiple size="6"></select>
+      </div>
+      <div class="selector-group" id="subchapter-group" style="display:none;">
+        <label for="subchapter-select">Sous-chapitre</label>
+        <select id="subchapter-select" multiple size="6"></select>
+      </div>
+      <div class="selector-group" id="csv-column-group" style="display:none; min-width: 320px; flex: 1.5;">
+        <label>Question CSV</label>
+        <div class="segmented-switch" id="csv-column-switch" role="radiogroup" aria-label="Colonne de la question CSV">
+          <button type="button" class="switch-btn active" data-value="col1" role="radio" aria-checked="true">1ère colonne</button>
+          <button type="button" class="switch-btn" data-value="random" role="radio" aria-checked="false">Les 2 en alternance</button>
+          <button type="button" class="switch-btn" data-value="col2" role="radio" aria-checked="false">2e colonne</button>
+        </div>
+      </div>
+      <div class="selector-group" id="card-limit-group" style="display:none;">
+        <label for="french-segment-start-range">Segment de cartes (CSV langues)</label>
+        <div class="segment-controls">
+          <div class="segment-row">
+            <span>Début</span>
+            <input id="french-segment-start-range" type="range" min="1" max="1" step="1" value="1" list="french-segment-ticks" />
+            <output id="french-segment-start-value" for="french-segment-start-range">1</output>
+          </div>
+          <div class="segment-row">
+            <span>Fin</span>
+            <input id="french-segment-end-range" type="range" min="1" max="1" step="1" value="1" list="french-segment-ticks" />
+            <output id="french-segment-end-value" for="french-segment-end-range">1</output>
+          </div>
+          <datalist id="french-segment-ticks"></datalist>
+          <div id="french-segment-meta" class="segment-meta">Segment 1-1 (1 carte sur 1)</div>
+        </div>
+      </div>
+      <div class="selector-group">
+        <label>Importer</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="import-folder-btn" type="button" class="toolbar-btn toolbar-btn--left" style="flex:1;">
+            📁 Dossier…
+          </button>
+          <button id="import-file-btn" type="button" class="toolbar-btn toolbar-btn--left" style="flex:1;">
+            📄 Fichiers (images/PDF/CSV)…
+          </button>
+        </div>
+        <input id="folder-input" type="file" webkitdirectory multiple style="display:none;" />
+        <input id="file-input" type="file" multiple accept="image/*,application/pdf,.pdf,.csv,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif" style="display:none;" />
+      </div>
+    </div>
+
+    <div class="title" id="theorem-title">Chargement…</div>
+    <div class="subtitle" id="phase-text"></div>
+
+    <div class="image-container">
+      <img id="theorem-image" src="" alt="" style="display:none;" />
+      <div id="pdf-viewer" class="pdf-viewer" style="display:none;"></div>
+      <iframe id="theorem-pdf" src="about:blank" title="Document PDF" style="display:none;"></iframe>
+      <div id="text-answer" style="display:none; padding: 20px; max-width: 100%; word-wrap: break-word; white-space: pre-wrap; text-align: left; font-size: 15px; line-height: 1.6;"></div>
+    </div>
+
+    <div class="controls">
+      <div><kbd>Entrée</kbd> : révéler l'image/PDF/réponse / utiliser le chrono pour replacer la carte</div>
+      <div><kbd>1</kbd> … <kbd>9</kbd> : après avoir vu l'image/PDF/réponse, choisir manuellement où replacer la carte<br>
+        <span style="margin-left:16px;">1 = revient très tard (en bas de la pile), 9 = revient très vite (près du haut)</span>
+      </div>
+      <div><kbd>Q</kbd> : fermer l'onglet / arrêter</div>
+      <div class="theme-toolbar-row">
+        <button id="oled-theme-btn" type="button" class="toolbar-btn" aria-pressed="false">
+          Interface noir OLED (nuit)
+        </button>
+        <button id="invert-image-btn" type="button" class="toolbar-btn" aria-pressed="false">
+          Inverser noir / blanc (nocturne)
+        </button>
+      </div>
+      <div class="badges">
+        <span id="counter"></span>
+        <span id="stack-info"></span>
+        <span id="timer"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- Configuration des decks (matières / chapitres) ---
+    // Version 100% dynamique : au démarrage, il n'y a aucun deck.
+    // Tout est rempli automatiquement quand tu importes un dossier d'images.
+    const deckConfig = {};
+
+    // --- Import dynamique d'un dossier (évite les noms d'images en dur) ---
+    // Limite navigateur : impossible de "lister un dossier" sans que l'utilisateur le sélectionne.
+    // Ici on utilise <input webkitdirectory> (Chrome/Edge/Brave, parfois Safari).
+    const importFolderBtnEl = document.getElementById("import-folder-btn");
+    const importFileBtnEl = document.getElementById("import-file-btn");
+    const folderInputEl = document.getElementById("folder-input");
+    const fileInputEl = document.getElementById("file-input");
+
+    function isImageFile(file) {
+      if (file.type && file.type.startsWith("image/")) return true;
+      const name = (file.name || "").toLowerCase();
+      // HEIC/HEIF : import possible sur macOS, mais l'affichage dépend du support du navigateur.
+      return /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(name);
+    }
+
+    function isPdfFile(file) {
+      if (file.type && file.type.toLowerCase() === "application/pdf") return true;
+      const name = (file.name || "").toLowerCase();
+      return /\.pdf$/i.test(name);
+    }
+
+    function isCsvFile(file) {
+      const name = (file.name || "").toLowerCase();
+      return /\.csv$/i.test(name);
+    }
+
+    // Détecte le séparateur CSV (, ou ; ou \t)
+    function detectCsvDelimiter(text) {
+      const firstLine = text.split(/\r?\n/).find((l) => l.trim().length > 0) || "";
+      let inQ = false;
+      let commas = 0, semicolons = 0, tabs = 0;
+      for (let i = 0; i < firstLine.length; i++) {
+        const c = firstLine[i];
+        if (c === '"') inQ = !inQ;
+        else if (!inQ) {
+          if (c === ',') commas++;
+          else if (c === ';') semicolons++;
+          else if (c === '\t') tabs++;
+        }
+      }
+      if (semicolons > commas && semicolons > tabs) return ';';
+      if (tabs > commas && tabs > semicolons) return '\t';
+      return ',';
+    }
+
+    // Parse un fichier CSV (colonne 1 et colonne 2) avec support des guillemets et séparateurs usuels
+    async function parseCsvFile(file) {
+      let text = await file.text();
+      if (text.charCodeAt(0) === 0xFEFF) {
+        text = text.slice(1);
+      }
+
+      const cards = [];
+      if (!text.trim()) return cards;
+
+      const delimiter = detectCsvDelimiter(text);
+      const lines = [];
+      let currentLine = "";
+      let inQuotes = false;
+      
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+        
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            currentLine += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+            currentLine += char;
+          }
+        } else if ((char === '\n' || (char === '\r' && nextChar === '\n')) && !inQuotes) {
+          if (char === '\r' && nextChar === '\n') {
+            i++;
+          }
+          lines.push(currentLine);
+          currentLine = "";
+        } else {
+          currentLine += char;
+        }
+      }
+      
+      if (currentLine.trim()) {
+        lines.push(currentLine);
+      }
+      
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        
+        const parts = [];
+        let current = "";
+        inQuotes = false;
+        
+        for (let i = 0; i < line.length; i++) {
+          const char = line[i];
+          const nextChar = line[i + 1];
+          
+          if (char === '"') {
+            if (inQuotes && nextChar === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (char === delimiter && !inQuotes) {
+            parts.push(current.trim());
+            current = "";
+          } else {
+            current += char;
+          }
+        }
+        parts.push(current.trim());
+        
+        if (parts.length >= 2) {
+          const col1 = parts[0].replace(/^"|"$/g, "").trim();
+          const col2 = parts.slice(1).join(delimiter).replace(/^"|"$/g, "").trim();
+          
+          if (col1 && col2) {
+            cards.push({
+              kind: "text",
+              col1: col1,
+              col2: col2
+            });
+          }
+        }
+      }
+      
+      return cards;
+    }
+
+    // Sur Android, certains noms peuvent arriver avec un encodage "cassé" (ex: "Inte╠ügrale" au lieu de "Intégrale").
+    // Heuristique: quand on voit des caractères "box drawing" (U+2500..U+257F), on tente de réinterpréter la chaîne comme CP437,
+    // puis de décoder les octets en UTF-8. Ensuite on normalise en NFC pour recomposer les accents.
+    const CP437_HIGH =
+      "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒ" +
+      "áíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝╜╛┐" +
+      "└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀" +
+      "αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00A0";
+    const CP437_TO_BYTE = new Map(Array.from(CP437_HIGH).map((ch, i) => [ch, 0x80 + i]));
+
+    function repairPossiblyMisdecodedText(input) {
+      if (!input) return "";
+      let s = input;
+
+      // Si la chaîne contient des %xx, on tente d'abord de la décoder en URL.
+      if (/%[0-9a-fA-F]{2}/.test(s)) {
+        try {
+          s = decodeURIComponent(s);
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      // Tentative de réparation CP437 -> UTF-8 si on détecte des "box drawing"
+      if (/[\u2500-\u257F]/.test(s)) {
+        const bytes = [];
+        let convertible = true;
+        for (const ch of s) {
+          const code = ch.charCodeAt(0);
+          if (code <= 0x7f) {
+            bytes.push(code);
+            continue;
+          }
+          if (code <= 0xff) {
+            bytes.push(code);
+            continue;
+          }
+          const b = CP437_TO_BYTE.get(ch);
+          if (b === undefined) {
+            convertible = false;
+            break;
+          }
+          bytes.push(b);
+        }
+
+        if (convertible) {
+          try {
+            const decoded = new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
+            if (decoded) s = decoded;
+          } catch (e) {
+            // ignore
+          }
+        }
+      }
+
+      // Normaliser pour recomposer les accents (é, à, etc.)
+      try {
+        s = s.normalize("NFC");
+      } catch (e) {
+        // ignore
+      }
+
+      // Si le résultat contient des caractères de remplacement �, repli vers la version brute normalisée
+      if (s.indexOf("\uFFFD") !== -1) {
+        let fallback = raw;
+        try {
+          fallback = fallback.normalize("NFC");
+        } catch (e) {
+          // ignore
+        }
+        return fallback;
+      }
+
+      return s;
+    }
+
+    function displayNameFromFilename(filename) {
+      if (!filename) return "";
+      let name = repairPossiblyMisdecodedText(filename);
+
+      // Sur macOS, les "/" tapés dans le nom deviennent ":" dans le vrai nom de fichier.
+      // Pour l'affichage seulement, on remet des "/".
+      // IMPORTANT: on coupe sur '/' avant de remplacer ':'->'/'.
+      // Sinon, on pourrait tronquer un titre contenant "1/(...)" après avoir recréé des '/'.
+      const lastSlash = name.lastIndexOf("/");
+      if (lastSlash !== -1) name = name.slice(lastSlash + 1);
+
+      name = name.replace(/:/g, "/");
+
+      // Retirer l'extension
+      const i = name.lastIndexOf(".");
+      return i === -1 ? name : name.slice(0, i);
+    }
+
+    function slugKey(str) {
+      return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // enlève les accents
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "deck";
+    }
+
+    function uniqueKey(baseKey, used) {
+      if (!used.has(baseKey)) {
+        used.add(baseKey);
+        return baseKey;
+      }
+      let i = 2;
+      while (used.has(`${baseKey}-${i}`)) i += 1;
+      const k = `${baseKey}-${i}`;
+      used.add(k);
+      return k;
+    }
+
+    // Convertit une FileList en config { subject -> chapters -> images[] }
+    // - subject = 1er dossier du chemin relatif
+    // - chapter = 2e dossier du chemin relatif, sinon "Général"
+    // - images = tableau de "cards" (objets) pour pouvoir créer une URL blob à la demande
+    async function buildDeckConfigFromFiles(fileList) {
+      const imageFiles = Array.from(fileList || []).filter(isImageFile);
+      const pdfFiles = Array.from(fileList || []).filter(isPdfFile);
+      const csvFiles = Array.from(fileList || []).filter(isCsvFile);
+      if (!imageFiles.length && !pdfFiles.length && !csvFiles.length) return {};
+      const subjectKeyUsed = new Set();
+      const chapterKeyUsedBySubject = new Map();
+
+      // maps pour retrouver la clé à partir du label (stable)
+      const subjectKeyByLabel = new Map();
+      const chapterKeyBySubjectAndLabel = new Map(); // key = `${subjectKey}::${chapterLabel}`
+
+      const cfg = {};
+
+      // Normalise un chemin en enlevant les préfixes techniques (Android, dossiers génériques)
+      function normalizePathParts(rel) {
+        if (!rel) return [];
+        const decoded = repairPossiblyMisdecodedText(rel);
+        let parts = decoded.split("/").filter(Boolean);
+
+        // Supprimer les préfixes "techniques" en tête de chemin
+        // - Android DocumentProvider : "tree", puis "primary:Download", etc.
+        // - Android : "primary:Download", "primary:..." (contient ":")
+        // - dossiers génériques : Cours, Documents, Download(s), Images...
+        while (parts.length > 0) {
+          const first = parts[0];
+          const lower = first.toLowerCase();
+          if (
+            lower === "tree" ||
+            first.includes(":") ||
+            lower === "cours" ||
+            lower === "document" ||
+            lower === "documents" ||
+            lower === "download" ||
+            lower === "downloads" ||
+            lower === "images" ||
+            lower === "image"
+          ) {
+            parts.shift();
+            continue;
+          }
+          break;
+        }
+
+        return parts;
+      }
+
+      function getOrCreateSubject(subjectLabel) {
+        if (subjectKeyByLabel.has(subjectLabel)) {
+          return subjectKeyByLabel.get(subjectLabel);
+        }
+        const k = uniqueKey(slugKey(subjectLabel), subjectKeyUsed);
+        subjectKeyByLabel.set(subjectLabel, k);
+        cfg[k] = { label: subjectLabel, chapters: {} };
+        chapterKeyUsedBySubject.set(k, new Set());
+        return k;
+      }
+
+      function getOrCreateChapter(subjectKey, chapterLabel) {
+        const mapKey = `${subjectKey}::${chapterLabel}`;
+        if (chapterKeyBySubjectAndLabel.has(mapKey)) {
+          return chapterKeyBySubjectAndLabel.get(mapKey);
+        }
+        const used = chapterKeyUsedBySubject.get(subjectKey) || new Set();
+        chapterKeyUsedBySubject.set(subjectKey, used);
+        const ck = uniqueKey(slugKey(chapterLabel), used);
+        chapterKeyBySubjectAndLabel.set(mapKey, ck);
+        cfg[subjectKey].chapters[ck] = { label: chapterLabel, cards: [], subchapters: {} };
+        return ck;
+      }
+
+      function getOrCreateSubchapter(subjectKey, chapterKey, subchapterLabel) {
+        const chapter = cfg[subjectKey] && cfg[subjectKey].chapters && cfg[subjectKey].chapters[chapterKey];
+        if (!chapter) return "";
+        if (!chapter.subchapters) chapter.subchapters = {};
+        // clés stables par chapitre: on réutilise uniqueKey avec un Set attaché au chapitre
+        if (!chapter._subKeyUsed) chapter._subKeyUsed = new Set();
+        if (!chapter._subKeyByLabel) chapter._subKeyByLabel = new Map();
+        if (chapter._subKeyByLabel.has(subchapterLabel)) return chapter._subKeyByLabel.get(subchapterLabel);
+        const sk = uniqueKey(slugKey(subchapterLabel), chapter._subKeyUsed);
+        chapter._subKeyByLabel.set(subchapterLabel, sk);
+        chapter.subchapters[sk] = { label: subchapterLabel, cards: [] };
+        return sk;
+      }
+
+      // Traiter les images et les PDF (nom du fichier = question, contenu = réponse)
+      const visualFiles = [
+        ...imageFiles.map((file) => ({ file, kind: "image" })),
+        ...pdfFiles.map((file) => ({ file, kind: "pdf" }))
+      ];
+      for (const { file, kind } of visualFiles) {
+        const rel = file.webkitRelativePath || file.name || "";
+        const parts = normalizePathParts(rel);
+
+        const subjectLabel =
+          parts.length >= 2 ? parts[0] : (parts[0] || "Import");
+        const chapterLabel = parts.length >= 3 ? parts[1] : "Général";
+        const subchapterLabel = parts.length >= 4 ? parts[2] : "";
+        const filename = parts[parts.length - 1] || file.name;
+        const title = displayNameFromFilename(filename);
+
+        const subjectKey = getOrCreateSubject(subjectLabel);
+        const chapterKey = getOrCreateChapter(subjectKey, chapterLabel);
+
+        if (subchapterLabel) {
+          const subKey = getOrCreateSubchapter(subjectKey, chapterKey, subchapterLabel);
+          cfg[subjectKey].chapters[chapterKey].subchapters[subKey].cards.push({
+            kind,
+            title,
+            file
+          });
+        } else {
+          cfg[subjectKey].chapters[chapterKey].cards.push({
+            kind,
+            title,
+            file
+          });
+        }
+      }
+
+      // Traiter les fichiers CSV
+      for (const file of csvFiles) {
+        const rel = file.webkitRelativePath || file.name || "";
+        const parts = normalizePathParts(rel);
+
+        let subjectLabel = "";
+        let chapterLabel = "";
+        let subchapterLabel = "";
+
+        if (parts.length === 1) {
+          subjectLabel = displayNameFromFilename(parts[0]);
+          chapterLabel = "Général";
+        } else if (parts.length === 2) {
+          subjectLabel = parts[0];
+          chapterLabel = displayNameFromFilename(parts[1]);
+        } else if (parts.length >= 3) {
+          subjectLabel = parts[0];
+          chapterLabel = parts[1];
+          subchapterLabel = displayNameFromFilename(parts[parts.length - 1]);
+        } else {
+          subjectLabel = "Import CSV";
+          chapterLabel = "Général";
+        }
+
+        const subjectKey = getOrCreateSubject(subjectLabel);
+        const chapterKey = getOrCreateChapter(subjectKey, chapterLabel);
+
+        try {
+          const csvCards = await parseCsvFile(file);
+          if (subchapterLabel && subchapterLabel !== chapterLabel) {
+            const subKey = getOrCreateSubchapter(subjectKey, chapterKey, subchapterLabel);
+            cfg[subjectKey].chapters[chapterKey].subchapters[subKey].cards.push(...csvCards);
+          } else {
+            cfg[subjectKey].chapters[chapterKey].cards.push(...csvCards);
+          }
+        } catch (err) {
+          console.error(`Erreur lors du parsing de ${file.name}:`, err);
+        }
+      }
+
+      return cfg;
+    }
+
+    // --- État global ---
+    let currentSubjectKey = "";
+    // Pour permettre de sélectionner plusieurs chapitres à la fois
+    // - "__all__" => tous les chapitres
+    // - sinon => liste de clés de chapitres (multi-sélection)
+    let currentChapterKeys = [];
+    // Sous-chapitres (3e niveau) : actif uniquement si 1 seul chapitre sélectionné et qu'il a des sous-dossiers
+    // - "__all__" => tous les sous-chapitres (et éventuellement les cartes à la racine du chapitre)
+    // - sinon => liste de clés de sous-chapitres
+    let currentSubchapterKeys = ["__all__"];
+    let currentCardLimit = "__all__";
+    let currentLanguageDrawMode = "ordered";
+    let currentFrenchSegmentStart = 1; // 1-indexé
+    let currentFrenchSegmentEnd = 1;   // 1-indexé
+    let currentCsvColumnMode = "col1"; // "col1", "random", "col2"
+
+    function isLanguageSubjectLabel(label) {
+      const lower = (label || "").toLowerCase();
+      return /fran[cç]ais/.test(lower) || lower.includes("anglais") || lower.includes("english");
+    }
+
+    function isLanguageSubjectSelected() {
+      if (currentSubjectKey === "__all__") return false;
+      const subject = deckConfig[currentSubjectKey];
+      if (!subject) return false;
+      return isLanguageSubjectLabel(subject.label || currentSubjectKey);
+    }
+
+    function isFrenchSubjectSelected() {
+      if (currentSubjectKey === "__all__") return false;
+      const subject = deckConfig[currentSubjectKey];
+      if (!subject) return false;
+      const label = (subject.label || currentSubjectKey || "").toLowerCase();
+      return /fran[cç]ais/.test(label);
+    }
+
+    function isSegmentedLanguageSubjectSelected() {
+      if (currentSubjectKey === "__all__") return false;
+      const subject = deckConfig[currentSubjectKey];
+      if (!subject) return false;
+      const label = (subject.label || currentSubjectKey || "").toLowerCase();
+      return /fran[cç]ais/.test(label) || label.includes("anglais") || label.includes("english");
+    }
+
+    // Récupère la liste brute des cartes sélectionnées (images et text)
+    function getRawCardsForSelection() {
+      const allCards = [];
+
+      const chapterKeys = Array.isArray(currentChapterKeys) ? currentChapterKeys : [];
+      const wantsAllChapters = chapterKeys.includes("__all__");
+      const selectedChapterKeys = wantsAllChapters ? null : new Set(chapterKeys);
+      const selectedSubsetCount = chapterKeys.filter((k) => k !== "__all__").length;
+
+      // Quand plusieurs chapitres sont mélangés, on injecte _chapterLabel
+      const addChapterLabel =
+        wantsAllChapters || selectedSubsetCount > 1;
+
+      function pushCardsFromChapter(chapter, subjectLabel, chapterLabel) {
+        if (!chapter) return;
+        // 1) Cartes à la racine du chapitre
+        if (Array.isArray(chapter.cards)) {
+          allCards.push(
+            ...chapter.cards.map((c) => ({
+              ...c,
+              _subjectLabel: subjectLabel,
+              _chapterLabel: chapterLabel
+            }))
+          );
+        } else if (Array.isArray(chapter.images)) {
+          allCards.push(
+            ...chapter.images.map((p) => ({
+              kind: /\.pdf$/i.test(p) ? "pdf" : "image",
+              title: displayNameFromFilename((p.split("/").pop() || p)),
+              path: p,
+              _subjectLabel: subjectLabel,
+              _chapterLabel: chapterLabel
+            }))
+          );
+        }
+
+        // 2) Cartes dans les sous-chapitres (3e niveau) quand on pioche "Tous" au niveau Chapitre
+        if (chapter.subchapters && typeof chapter.subchapters === "object") {
+          const subKeys = Object.keys(chapter.subchapters);
+          const addSubLabel = subKeys.length > 1;
+          for (const subKey of subKeys) {
+            const sub = chapter.subchapters[subKey];
+            if (!sub) continue;
+            const subLabel = sub.label || subKey;
+
+            if (Array.isArray(sub.cards)) {
+              const mapped = sub.cards.map((c) => ({
+                ...c,
+                _subjectLabel: subjectLabel,
+                _chapterLabel: chapterLabel,
+                ...(addSubLabel ? { _subchapterLabel: subLabel } : {})
+              }));
+              allCards.push(...mapped);
+            } else if (Array.isArray(sub.images)) {
+              const mapped = sub.images.map((p) => ({
+                kind: /\.pdf$/i.test(p) ? "pdf" : "image",
+                title: displayNameFromFilename((p.split("/").pop() || p)),
+                path: p,
+                _subjectLabel: subjectLabel,
+                _chapterLabel: chapterLabel,
+                ...(addSubLabel ? { _subchapterLabel: subLabel } : {})
+              }));
+              allCards.push(...mapped);
+            }
+          }
+        }
+      }
+
+      // Cas 1: "Toutes" les matières
+      if (currentSubjectKey === "__all__") {
+        for (const subjectKey in deckConfig) {
+          const subject = deckConfig[subjectKey];
+          if (!subject || !subject.chapters) continue;
+          const subjectLabel = subject.label || subjectKey;
+
+          for (const chapterKey in subject.chapters) {
+            if (!wantsAllChapters && selectedChapterKeys && !selectedChapterKeys.has(chapterKey)) continue;
+            const chapter = subject.chapters[chapterKey];
+            const chapterLabel = chapter.label || chapterKey;
+            pushCardsFromChapter(chapter, subjectLabel, chapterLabel);
+          }
+        }
+        return allCards;
+      }
+
+      // Cas 2: Matière spécifique
+      const subject = deckConfig[currentSubjectKey];
+      if (!subject || !subject.chapters) return [];
+
+      if (!wantsAllChapters && (!selectedChapterKeys || selectedChapterKeys.size === 0)) return [];
+
+      const chapterKeysToUse = wantsAllChapters
+        ? Object.keys(subject.chapters)
+        : Array.from(selectedChapterKeys);
+
+      for (const chapterKey of chapterKeysToUse) {
+        const chapter = subject.chapters[chapterKey];
+        const chapterLabel = chapter.label || chapterKey;
+
+        // Sous-chapitres (3e niveau) : seulement si 1 chapitre sélectionné et qu'il a des souschapters
+        const singleSelectedChapter =
+          !wantsAllChapters &&
+          Array.isArray(currentChapterKeys) &&
+          currentChapterKeys.filter((k) => k && k !== "__all__").length === 1 &&
+          currentChapterKeys.includes(chapterKey);
+
+        const hasSubchapters = chapter && chapter.subchapters && Object.keys(chapter.subchapters).length > 0;
+        const wantsSubFiltering = singleSelectedChapter && hasSubchapters;
+
+        if (wantsSubFiltering) {
+          const subKeys = Array.isArray(currentSubchapterKeys) ? currentSubchapterKeys : ["__all__"];
+          const wantsAllSubs = subKeys.includes("__all__");
+          const selectedSubs = wantsAllSubs ? null : new Set(subKeys.filter((k) => k && k !== "__all__"));
+          const selectedSubCount = wantsAllSubs ? Object.keys(chapter.subchapters).length : (selectedSubs ? selectedSubs.size : 0);
+          const addSubLabel = wantsAllSubs || selectedSubCount > 1;
+
+          // 1) cartes à la racine du chapitre
+          if (wantsAllSubs) {
+            if (Array.isArray(chapter.cards)) {
+              const baseCards = addChapterLabel
+                ? chapter.cards.map((c) => ({ ...c, _chapterLabel: chapterLabel }))
+                : chapter.cards;
+              allCards.push(...baseCards);
+            }
+            if (Array.isArray(chapter.images)) {
+              const base = chapter.images.map((p) => ({
+                kind: /\.pdf$/i.test(p) ? "pdf" : "image",
+                title: displayNameFromFilename((p.split("/").pop() || p)),
+                path: p
+              }));
+              const baseCards = addChapterLabel ? base.map((c) => ({ ...c, _chapterLabel: chapterLabel })) : base;
+              allCards.push(...baseCards);
+            }
+          }
+
+          // 2) cartes des sous-chapitres
+          for (const subKey of Object.keys(chapter.subchapters || {})) {
+            if (!wantsAllSubs && selectedSubs && !selectedSubs.has(subKey)) continue;
+            const sub = chapter.subchapters[subKey];
+            const subLabel = (sub && (sub.label || subKey)) || subKey;
+
+            if (Array.isArray(sub.cards)) {
+              let mapped = sub.cards;
+              if (addChapterLabel) mapped = mapped.map((c) => ({ ...c, _chapterLabel: chapterLabel }));
+              if (addSubLabel) mapped = mapped.map((c) => ({ ...c, _subchapterLabel: subLabel }));
+              allCards.push(...mapped);
+            } else if (Array.isArray(sub.images)) {
+              const subCards = sub.images.map((p) => ({
+                kind: /\.pdf$/i.test(p) ? "pdf" : "image",
+                title: displayNameFromFilename((p.split("/").pop() || p)),
+                path: p
+              }));
+              let mapped = subCards;
+              if (addChapterLabel) mapped = mapped.map((c) => ({ ...c, _chapterLabel: chapterLabel }));
+              if (addSubLabel) mapped = mapped.map((c) => ({ ...c, _subchapterLabel: subLabel }));
+              allCards.push(...mapped);
+            }
+          }
+
+          continue;
+        }
+
+        // Si on est en mode "Tous" chapitres (ou multi-chapitres), et que ce chapitre a des sous-chapitres,
+        // alors on inclut aussi les cartes des sous-chapitres (sinon elles ne sont pas comptabilisées).
+        if (hasSubchapters) {
+          const subKeys = Object.keys(chapter.subchapters || {});
+          const addSubLabel = subKeys.length > 1;
+          for (const subKey of subKeys) {
+            const sub = chapter.subchapters[subKey];
+            if (!sub) continue;
+            const subLabel = sub.label || subKey;
+
+            if (Array.isArray(sub.cards)) {
+              let mapped = sub.cards;
+              if (addChapterLabel) mapped = mapped.map((c) => ({ ...c, _chapterLabel: chapterLabel }));
+              if (addSubLabel) mapped = mapped.map((c) => ({ ...c, _subchapterLabel: subLabel }));
+              allCards.push(...mapped);
+            } else if (Array.isArray(sub.images)) {
+              const subCards = sub.images.map((p) => ({
+                kind: /\.pdf$/i.test(p) ? "pdf" : "image",
+                title: displayNameFromFilename((p.split("/").pop() || p)),
+                path: p
+              }));
+              let mapped = subCards;
+              if (addChapterLabel) mapped = mapped.map((c) => ({ ...c, _chapterLabel: chapterLabel }));
+              if (addSubLabel) mapped = mapped.map((c) => ({ ...c, _subchapterLabel: subLabel }));
+              allCards.push(...mapped);
+            }
+          }
+        }
+
+        if (Array.isArray(chapter.cards)) {
+          if (addChapterLabel) {
+            allCards.push(...chapter.cards.map((c) => ({ ...c, _chapterLabel: chapterLabel })));
+          } else {
+            allCards.push(...chapter.cards);
+          }
+          continue;
+        }
+        if (Array.isArray(chapter.images)) {
+          const cards = chapter.images.map((p) => ({
+            kind: /\.pdf$/i.test(p) ? "pdf" : "image",
+            title: displayNameFromFilename((p.split("/").pop() || p)),
+            path: p
+          }));
+          if (addChapterLabel) {
+            allCards.push(...cards.map((c) => ({ ...c, _chapterLabel: chapterLabel })));
+          } else {
+            allCards.push(...cards);
+          }
+        }
+      }
+
+      return allCards;
+    }
+
+    // Convertit les cartes brutes en cartes prêtes pour le jeu selon currentCsvColumnMode et le segment sélectionné
+    function getCurrentCards() {
+      const rawCards = getRawCardsForSelection();
+      const hasCsv = rawCards.some((c) => c.kind === "text" || (c.col1 !== undefined && c.col2 !== undefined));
+
+      let targetRawCards = rawCards;
+      if (hasCsv && rawCards.length > 0) {
+        clampFrenchSegmentToTotal(rawCards.length);
+        const startIndex = Math.max(0, currentFrenchSegmentStart - 1);
+        const endIndexExclusive = Math.min(rawCards.length, currentFrenchSegmentEnd);
+        targetRawCards = rawCards.slice(startIndex, endIndexExclusive);
+      }
+
+      const processed = [];
+
+      for (const card of targetRawCards) {
+        if (card.kind === "text" && card.col1 !== undefined && card.col2 !== undefined) {
+          if (currentCsvColumnMode === "col1") {
+            processed.push({
+              ...card,
+              title: card.col1,
+              answer: card.col2
+            });
+          } else if (currentCsvColumnMode === "col2") {
+            processed.push({
+              ...card,
+              title: card.col2,
+              answer: card.col1
+            });
+          } else if (currentCsvColumnMode === "random") {
+            // Mode alternance aléatoire : les 2 sens sont ajoutés au pool
+            processed.push({
+              ...card,
+              title: card.col1,
+              answer: card.col2,
+              _dir: "col1"
+            });
+            processed.push({
+              ...card,
+              title: card.col2,
+              answer: card.col1,
+              _dir: "col2"
+            });
+          }
+        } else {
+          processed.push(card);
+        }
+      }
+
+      return processed;
+    }
+
+    function updateCsvColumnVisibility() {
+      const groupEl = document.getElementById("csv-column-group");
+      if (!groupEl) return;
+      const rawCards = getRawCardsForSelection();
+      const hasCsv = rawCards.some((c) => c.kind === "text" || (c.col1 !== undefined && c.col2 !== undefined));
+      groupEl.style.display = hasCsv ? "" : "none";
+    }
+
+    // Mélange initial (pile aléatoire)
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    let cards = getLimitedCards(getCurrentCards());
+    let stack = (!isLanguageSubjectSelected() || isSegmentedLanguageSubjectSelected() || currentLanguageDrawMode === "random")
+      ? shuffle(cards.slice())
+      : cards.slice();
+    let current = null;
+    // Scheduler anti-blocage (évite qu'une carte ne sorte jamais)
+    // "now" avance d'1 à chaque carte notée (réinsertion)
+    let schedulerNow = 0;
+    const dueById = new Map();       // id -> number
+    const lastShownById = new Map(); // id -> number
+    let phase = "question";   // "question" ou "answer"
+    let seenCount = 0;
+    let uniqueShownIds = new Set();
+    let questionShownAt = null;  // timestamp quand le titre/question est affiché (démarre le chrono)
+    let answerShownAt = null;    // timestamp quand l'image est révélée (arrête le chrono)
+    let currentObjectUrl = null;
+    let timerInterval = null;
+    let lastRevealedCard = null; // dernière carte dont on a révélé la réponse (image/texte)
+
+    // Mode "aperçu" (flèche gauche) : on affiche la carte précédente puis on restaure l'écran actuel avec Entrée
+    let isPreviewingPrevious = false;
+    let previewSnapshot = null;
+    let previewObjectUrl = null;
+
+    const titleEl = document.getElementById("theorem-title");
+    const phaseEl = document.getElementById("phase-text");
+    const imgEl = document.getElementById("theorem-image");
+    const pdfViewerEl = document.getElementById("pdf-viewer");
+    const pdfFrameEl = document.getElementById("theorem-pdf");
+    const imageContainerEl = document.querySelector(".image-container");
+
+    // --- Support PDF (PDF.js pour affichage identique aux images + multi-pages, repli natif hors-ligne) ---
+    const PDFJS_CDN_BASE = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174";
+    let pdfJsLoadPromise = null;
+    let pdfWorkerBlobUrl = null;
+    let pdfRenderToken = 0;
+    let activePdfDoc = null;
+    let activePdfLoadingTask = null;
+    let isRenderingCurrentPdf = false;
+
+    function loadExternalScript(src, timeoutMs = 3000) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.async = true;
+        const timer = setTimeout(() => {
+          script.onload = null;
+          script.onerror = null;
+          reject(new Error(`Timeout chargement ${src}`));
+        }, timeoutMs);
+        script.onload = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        script.onerror = () => {
+          clearTimeout(timer);
+          reject(new Error(`Échec chargement ${src}`));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    function ensurePdfJsLoaded() {
+      if (window.pdfjsLib) return Promise.resolve(true);
+      if (pdfJsLoadPromise) return pdfJsLoadPromise;
+
+      pdfJsLoadPromise = (async () => {
+        try {
+          await loadExternalScript(`${PDFJS_CDN_BASE}/pdf.min.js`, 3000);
+          // Charger aussi le worker en script global (utile en repli sous file://)
+          await loadExternalScript(`${PDFJS_CDN_BASE}/pdf.worker.min.js`, 3000).catch(() => {});
+          if (window.pdfjsLib) {
+            try {
+              if (!pdfWorkerBlobUrl) {
+                const blob = new Blob(
+                  [`importScripts("${PDFJS_CDN_BASE}/pdf.worker.min.js");`],
+                  { type: "application/javascript" }
+                );
+                pdfWorkerBlobUrl = URL.createObjectURL(blob);
+              }
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerBlobUrl;
+            } catch (_) {
+              window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN_BASE}/pdf.worker.min.js`;
+            }
+            return true;
+          }
+        } catch (err) {
+          console.warn("PDF.js non disponible, utilisation du lecteur PDF natif du navigateur.", err);
+        }
+        pdfJsLoadPromise = null;
+        return false;
+      })();
+
+      return pdfJsLoadPromise;
+    }
+
+    // Préchargement non-bloquant au démarrage
+    ensurePdfJsLoaded();
+
+    function cleanupActivePdfObjects() {
+      if (activePdfLoadingTask) {
+        try {
+          activePdfLoadingTask.destroy();
+        } catch (_) {}
+        activePdfLoadingTask = null;
+      }
+      if (activePdfDoc) {
+        try {
+          activePdfDoc.destroy();
+        } catch (_) {}
+        activePdfDoc = null;
+      }
+    }
+
+    function clearPdfDisplay() {
+      pdfRenderToken += 1;
+      isRenderingCurrentPdf = false;
+      cleanupActivePdfObjects();
+      if (pdfViewerEl) {
+        pdfViewerEl.innerHTML = "";
+        pdfViewerEl.style.display = "none";
+        pdfViewerEl.classList.remove("single-page");
+      }
+      if (pdfFrameEl) {
+        pdfFrameEl.src = "about:blank";
+        pdfFrameEl.style.display = "none";
+      }
+    }
+
+    function showPdfInNativeFrame(card, { isPreview = false } = {}) {
+      if (!pdfFrameEl) return;
+      if (pdfViewerEl) {
+        pdfViewerEl.innerHTML = "";
+        pdfViewerEl.style.display = "none";
+      }
+      if (card.file) {
+        const pdfBlob = card.file.type === "application/pdf"
+          ? card.file
+          : new Blob([card.file], { type: "application/pdf" });
+        const blobUrl = URL.createObjectURL(pdfBlob);
+        if (isPreview) {
+          if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = blobUrl;
+        } else {
+          if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = blobUrl;
+        }
+        pdfFrameEl.style.display = "block";
+        pdfFrameEl.src = `${blobUrl}#toolbar=0&navpanes=0&view=Fit`;
+      } else if (card.path) {
+        pdfFrameEl.style.display = "block";
+        pdfFrameEl.src = `${card.path}#toolbar=0&navpanes=0&view=Fit`;
+      }
+    }
+
+    async function renderPdfCard(card, { isPreview = false, preserveScrollRatio = null } = {}) {
+      if (!card) return;
+      const token = ++pdfRenderToken;
+      if (!isPreview) isRenderingCurrentPdf = true;
+      cleanupActivePdfObjects();
+
+      if (pdfFrameEl) {
+        pdfFrameEl.src = "about:blank";
+        pdfFrameEl.style.display = "none";
+      }
+
+      const canUsePdfJs = await ensurePdfJsLoaded();
+      if (token !== pdfRenderToken) return;
+
+      if (!canUsePdfJs || !pdfViewerEl || (!card.file && window.location.protocol === "file:")) {
+        if (!isPreview) isRenderingCurrentPdf = false;
+        showPdfInNativeFrame(card, { isPreview });
+        return;
+      }
+
+      try {
+        let docSource = null;
+        if (card.file) {
+          const buffer = await card.file.arrayBuffer();
+          if (token !== pdfRenderToken) return;
+          docSource = { data: new Uint8Array(buffer) };
+        } else if (card.path) {
+          docSource = { url: card.path };
+        } else {
+          if (!isPreview) isRenderingCurrentPdf = false;
+          return;
+        }
+
+        const loadingTask = window.pdfjsLib.getDocument(docSource);
+        activePdfLoadingTask = loadingTask;
+        const pdfDoc = await loadingTask.promise;
+        if (token !== pdfRenderToken) {
+          try { pdfDoc.destroy(); } catch (_) {}
+          return;
+        }
+        activePdfLoadingTask = null;
+        activePdfDoc = pdfDoc;
+
+        pdfViewerEl.innerHTML = "";
+        pdfViewerEl.classList.toggle("single-page", pdfDoc.numPages === 1);
+        pdfViewerEl.style.display = "flex";
+
+        const containerW = (imageContainerEl ? imageContainerEl.clientWidth : pdfViewerEl.clientWidth) || 800;
+        const containerH = (imageContainerEl ? imageContainerEl.clientHeight : pdfViewerEl.clientHeight) || 600;
+        const padding = pdfDoc.numPages === 1 ? 4 : 20;
+        const availW = Math.max(160, containerW - padding);
+        const availH = Math.max(160, containerH - padding);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+          if (token !== pdfRenderToken) return;
+          const page = await pdfDoc.getPage(pageNum);
+          if (token !== pdfRenderToken) return;
+
+          const baseViewport = page.getViewport({ scale: 1 });
+          const cssScale = Math.min(availW / baseViewport.width, availH / baseViewport.height);
+          const renderViewport = page.getViewport({ scale: cssScale * dpr });
+
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.floor(renderViewport.width));
+          canvas.height = Math.max(1, Math.floor(renderViewport.height));
+          canvas.style.width = `${Math.max(1, Math.floor(baseViewport.width * cssScale))}px`;
+          canvas.style.height = `${Math.max(1, Math.floor(baseViewport.height * cssScale))}px`;
+
+          pdfViewerEl.appendChild(canvas);
+
+          const ctx = canvas.getContext("2d", { alpha: false });
+          await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+        }
+
+        if (token === pdfRenderToken) {
+          if (preserveScrollRatio !== null && pdfViewerEl.scrollHeight > pdfViewerEl.clientHeight) {
+            pdfViewerEl.scrollTop = preserveScrollRatio * (pdfViewerEl.scrollHeight - pdfViewerEl.clientHeight);
+          } else {
+            pdfViewerEl.scrollTop = 0;
+          }
+          if (!isPreview) isRenderingCurrentPdf = false;
+        }
+      } catch (err) {
+        if (token !== pdfRenderToken) return;
+        console.warn("Erreur rendu PDF.js, repli sur le lecteur natif:", err);
+        if (!isPreview) isRenderingCurrentPdf = false;
+        showPdfInNativeFrame(card, { isPreview });
+      }
+    }
+    const oledThemeBtn = document.getElementById("oled-theme-btn");
+    const OLED_THEME_STORAGE_KEY = "revision1-theme-oled";
+    let oledTheme = false;
+    try {
+      oledTheme = localStorage.getItem(OLED_THEME_STORAGE_KEY) === "1";
+    } catch (_) {}
+    function applyOledThemePreference() {
+      document.documentElement.classList.toggle("theme-oled", oledTheme);
+      if (oledThemeBtn) {
+        oledThemeBtn.setAttribute("aria-pressed", oledTheme ? "true" : "false");
+        oledThemeBtn.textContent = oledTheme
+          ? "Thème interface standard"
+          : "Interface noir OLED (nuit)";
+      }
+    }
+    applyOledThemePreference();
+    if (oledThemeBtn) {
+      oledThemeBtn.addEventListener("click", () => {
+        oledTheme = !oledTheme;
+        try {
+          localStorage.setItem(OLED_THEME_STORAGE_KEY, oledTheme ? "1" : "0");
+        } catch (_) {}
+        applyOledThemePreference();
+      });
+    }
+    const invertImageBtn = document.getElementById("invert-image-btn");
+    const INVERT_IMAGE_STORAGE_KEY = "revision1-invert-image";
+    let imageInverted = false;
+    try {
+      imageInverted = localStorage.getItem(INVERT_IMAGE_STORAGE_KEY) === "1";
+    } catch (_) {}
+    function applyImageInvertPreference() {
+      imgEl.classList.toggle("inverted", imageInverted);
+      if (pdfViewerEl) pdfViewerEl.classList.toggle("inverted", imageInverted);
+      if (pdfFrameEl) pdfFrameEl.classList.toggle("inverted", imageInverted);
+      if (invertImageBtn) {
+        invertImageBtn.setAttribute("aria-pressed", imageInverted ? "true" : "false");
+        invertImageBtn.textContent = imageInverted
+          ? "Couleurs normales"
+          : "Inverser noir / blanc (nocturne)";
+      }
+    }
+    applyImageInvertPreference();
+    if (invertImageBtn) {
+      invertImageBtn.addEventListener("click", () => {
+        imageInverted = !imageInverted;
+        try {
+          localStorage.setItem(INVERT_IMAGE_STORAGE_KEY, imageInverted ? "1" : "0");
+        } catch (_) {}
+        applyImageInvertPreference();
+      });
+    }
+    const textAnswerEl = document.getElementById("text-answer");
+    const counterEl = document.getElementById("counter");
+    const stackInfoEl = document.getElementById("stack-info");
+    const subjectSelectEl = document.getElementById("subject-select");
+    const chapterSelectEl = document.getElementById("chapter-select");
+    const subchapterGroupEl = document.getElementById("subchapter-group");
+    const subchapterSelectEl = document.getElementById("subchapter-select");
+    const cardLimitGroupEl = document.getElementById("card-limit-group");
+    const frenchSegmentStartRangeEl = document.getElementById("french-segment-start-range");
+    const frenchSegmentEndRangeEl = document.getElementById("french-segment-end-range");
+    const frenchSegmentStartValueEl = document.getElementById("french-segment-start-value");
+    const frenchSegmentEndValueEl = document.getElementById("french-segment-end-value");
+    const frenchSegmentTicksEl = document.getElementById("french-segment-ticks");
+    const frenchSegmentMetaEl = document.getElementById("french-segment-meta");
+    const timerEl = document.getElementById("timer");
+    const cardEl = document.querySelector(".card");
+    
+    // Détecter si c'est un appareil tactile
+    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+    let lastSelectionKey = "";
+
+    function clampFrenchSegmentToTotal(totalCards) {
+      const max = Math.max(1, Number(totalCards) || 1);
+      const currentKey = `${currentSubjectKey}::${JSON.stringify(currentChapterKeys)}::${JSON.stringify(currentSubchapterKeys)}`;
+
+      if (currentKey !== lastSelectionKey) {
+        lastSelectionKey = currentKey;
+        currentFrenchSegmentStart = 1;
+        currentFrenchSegmentEnd = max;
+      } else {
+        currentFrenchSegmentStart = Math.min(max, Math.max(1, Number(currentFrenchSegmentStart) || 1));
+        currentFrenchSegmentEnd = Math.min(max, Math.max(1, Number(currentFrenchSegmentEnd) || max));
+        if (currentFrenchSegmentStart > currentFrenchSegmentEnd) {
+          currentFrenchSegmentStart = currentFrenchSegmentEnd;
+        }
+      }
+    }
+
+    function updateFrenchSegmentMeta(totalCards) {
+      if (!frenchSegmentMetaEl) return;
+      const total = Math.max(0, Number(totalCards) || 0);
+      const size = Math.max(0, currentFrenchSegmentEnd - currentFrenchSegmentStart + 1);
+      frenchSegmentMetaEl.textContent = `Segment ${currentFrenchSegmentStart}-${currentFrenchSegmentEnd} (${size} carte${size > 1 ? "s" : ""} sur ${total})`;
+    }
+
+    function populateCardLimitSelect() {
+      if (!cardLimitGroupEl) return;
+      if (!frenchSegmentStartRangeEl || !frenchSegmentEndRangeEl) return;
+
+      const rawCards = getRawCardsForSelection();
+      const hasCsv = rawCards.some((c) => c.kind === "text" || (c.col1 !== undefined && c.col2 !== undefined));
+
+      if (!hasCsv || rawCards.length === 0) {
+        cardLimitGroupEl.style.display = "none";
+        return;
+      }
+
+      cardLimitGroupEl.style.display = "";
+      const totalLines = rawCards.length;
+
+      // Ajuster la plage selon la sélection courante
+      clampFrenchSegmentToTotal(totalLines);
+
+      const max = Math.max(1, totalLines);
+      frenchSegmentStartRangeEl.min = "1";
+      frenchSegmentStartRangeEl.max = String(max);
+      frenchSegmentStartRangeEl.step = "1";
+      frenchSegmentStartRangeEl.value = String(currentFrenchSegmentStart);
+      frenchSegmentStartRangeEl.disabled = totalLines <= 1;
+
+      frenchSegmentEndRangeEl.min = "1";
+      frenchSegmentEndRangeEl.max = String(max);
+      frenchSegmentEndRangeEl.step = "1";
+      frenchSegmentEndRangeEl.value = String(currentFrenchSegmentEnd);
+      frenchSegmentEndRangeEl.disabled = totalLines <= 1;
+
+      if (frenchSegmentStartValueEl) frenchSegmentStartValueEl.textContent = String(currentFrenchSegmentStart);
+      if (frenchSegmentEndValueEl) frenchSegmentEndValueEl.textContent = String(currentFrenchSegmentEnd);
+
+      if (frenchSegmentTicksEl) {
+        frenchSegmentTicksEl.innerHTML = "";
+        for (let i = 1; i <= max; i += 1) {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          frenchSegmentTicksEl.appendChild(opt);
+        }
+      }
+
+      updateFrenchSegmentMeta(totalLines);
+    }
+
+    function populateLanguageDrawModeSelect() {
+      // Conservé pour compatibilité.
+    }
+
+    function getLimitedCards(baseCards) {
+      return baseCards;
+    }
+
+    // --- Initialisation des sélecteurs ---
+    function populateSubjectSelect() {
+      subjectSelectEl.innerHTML = "";
+      const keys = Object.keys(deckConfig);
+      if (keys.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Aucune matière (importe un dossier)";
+        subjectSelectEl.appendChild(opt);
+        subjectSelectEl.disabled = true;
+        return;
+      }
+
+      subjectSelectEl.disabled = false;
+      if (!currentSubjectKey || (!deckConfig[currentSubjectKey] && currentSubjectKey !== "__all__")) {
+        currentSubjectKey = keys[0];
+      }
+
+      // Ajouter l'option "Toutes"
+      const optAll = document.createElement("option");
+      optAll.value = "__all__";
+      optAll.textContent = "Toutes";
+      subjectSelectEl.appendChild(optAll);
+
+      for (const key of keys) {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = deckConfig[key].label;
+        subjectSelectEl.appendChild(opt);
+      }
+      subjectSelectEl.value = currentSubjectKey;
+    }
+
+    function populateChapterSelect() {
+      chapterSelectEl.innerHTML = "";
+
+      // Utilitaire: définir quelles options sont sélectionnées dans un <select multiple>
+      function applySelection() {
+        const wantsAll = Array.isArray(currentChapterKeys) && currentChapterKeys.includes("__all__");
+        for (const opt of chapterSelectEl.options) {
+          opt.selected = wantsAll ? opt.value === "__all__" : (Array.isArray(currentChapterKeys) ? currentChapterKeys.includes(opt.value) : false);
+        }
+      }
+
+      // Si "Toutes" les matières sont sélectionnées
+      if (currentSubjectKey === "__all__") {
+        const allChapters = new Map(); // label -> key (pour éviter les doublons)
+        for (const subjectKey in deckConfig) {
+          const subject = deckConfig[subjectKey];
+          if (!subject || !subject.chapters) continue;
+          for (const chapterKey in subject.chapters) {
+            const chapter = subject.chapters[chapterKey];
+            const label = chapter.label || chapterKey;
+            if (!allChapters.has(label)) allChapters.set(label, chapterKey);
+          }
+        }
+
+        if (allChapters.size === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "Aucun chapitre";
+          chapterSelectEl.appendChild(opt);
+          chapterSelectEl.disabled = true;
+          currentChapterKeys = [];
+          return;
+        }
+
+        chapterSelectEl.disabled = false;
+
+        // Option "Tous" (prioritaire)
+        const optAll = document.createElement("option");
+        optAll.value = "__all__";
+        optAll.textContent = "Tous";
+        chapterSelectEl.appendChild(optAll);
+
+        const items = Array.from(allChapters.entries())
+          .map(([label, key]) => ({ label, key }))
+          .sort((a, b) => a.label.localeCompare(b.label, "fr", { sensitivity: "base" }));
+
+        for (const { label, key } of items) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = label;
+          chapterSelectEl.appendChild(opt);
+        }
+
+        const validKeys = new Set(items.map((i) => i.key));
+        if (!Array.isArray(currentChapterKeys) || currentChapterKeys.length === 0) {
+          currentChapterKeys = ["__all__"];
+        } else if (currentChapterKeys.includes("__all__")) {
+          currentChapterKeys = ["__all__"];
+        } else {
+          const filtered = currentChapterKeys.filter((k) => validKeys.has(k));
+          currentChapterKeys = filtered.length ? filtered : [items[0].key];
+        }
+
+        applySelection();
+        return;
+      }
+
+      // Matière spécifique
+      const subject = deckConfig[currentSubjectKey];
+      if (!subject) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Aucun chapitre (sélectionne une matière)";
+        chapterSelectEl.appendChild(opt);
+        chapterSelectEl.disabled = true;
+        currentChapterKeys = [];
+        return;
+      }
+
+      const chapters = subject ? subject.chapters : {};
+      const keys = Object.keys(chapters);
+      if (keys.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Aucun chapitre (à compléter)";
+        chapterSelectEl.appendChild(opt);
+        chapterSelectEl.disabled = true;
+        currentChapterKeys = [];
+        return;
+      }
+
+      chapterSelectEl.disabled = false;
+
+      const items = keys
+        .map((key) => ({ key, label: chapters[key].label || key }))
+        .sort((a, b) => a.label.localeCompare(b.label, "fr", { sensitivity: "base" }));
+
+      // Option "Tous" (prioritaire)
+      const optAll = document.createElement("option");
+      optAll.value = "__all__";
+      optAll.textContent = "Tous";
+      chapterSelectEl.appendChild(optAll);
+
+      for (const { key, label } of items) {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = label;
+        chapterSelectEl.appendChild(opt);
+      }
+
+      const validKeys = new Set(items.map((i) => i.key));
+      if (!Array.isArray(currentChapterKeys) || currentChapterKeys.length === 0) {
+        currentChapterKeys = [items[0].key];
+      } else if (currentChapterKeys.includes("__all__")) {
+        currentChapterKeys = ["__all__"];
+      } else {
+        const filtered = currentChapterKeys.filter((k) => validKeys.has(k));
+        currentChapterKeys = filtered.length ? filtered : [items[0].key];
+      }
+
+      applySelection();
+    }
+
+    function populateSubchapterSelect() {
+      if (!subchapterGroupEl || !subchapterSelectEl) return;
+
+      // Par défaut: caché
+      subchapterSelectEl.innerHTML = "";
+      subchapterGroupEl.style.display = "none";
+      subchapterSelectEl.disabled = true;
+
+      // Pas de sous-chapitres en mode "Toutes les matières"
+      if (currentSubjectKey === "__all__") {
+        currentSubchapterKeys = ["__all__"];
+        return;
+      }
+
+      // Sous-chapitres uniquement si EXACTEMENT 1 chapitre est sélectionné (et pas "__all__")
+      const selected = Array.isArray(currentChapterKeys) ? currentChapterKeys.filter((k) => k && k !== "__all__") : [];
+      if (selected.length !== 1) {
+        currentSubchapterKeys = ["__all__"];
+        return;
+      }
+
+      const subject = deckConfig[currentSubjectKey];
+      if (!subject || !subject.chapters) return;
+      const chapter = subject.chapters[selected[0]];
+      if (!chapter || !chapter.subchapters) return;
+
+      const subKeys = Object.keys(chapter.subchapters);
+      if (subKeys.length === 0) {
+        currentSubchapterKeys = ["__all__"];
+        return;
+      }
+
+      // Afficher le sélecteur
+      subchapterGroupEl.style.display = "";
+      subchapterSelectEl.disabled = false;
+
+      // Option "Tous"
+      const optAll = document.createElement("option");
+      optAll.value = "__all__";
+      optAll.textContent = "Tous";
+      subchapterSelectEl.appendChild(optAll);
+
+      const items = subKeys
+        .map((k) => ({ key: k, label: (chapter.subchapters[k] && (chapter.subchapters[k].label || k)) || k }))
+        .sort((a, b) => a.label.localeCompare(b.label, "fr", { sensitivity: "base" }));
+
+      for (const { key, label } of items) {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = label;
+        subchapterSelectEl.appendChild(opt);
+      }
+
+      const valid = new Set(items.map((i) => i.key));
+      if (!Array.isArray(currentSubchapterKeys) || currentSubchapterKeys.length === 0) {
+        currentSubchapterKeys = ["__all__"];
+      } else if (currentSubchapterKeys.includes("__all__")) {
+        currentSubchapterKeys = ["__all__"];
+      } else {
+        const filtered = currentSubchapterKeys.filter((k) => valid.has(k));
+        currentSubchapterKeys = filtered.length ? filtered : ["__all__"];
+      }
+
+      // Appliquer sélection
+      const wantsAll = currentSubchapterKeys.includes("__all__");
+      for (const opt of subchapterSelectEl.options) {
+        opt.selected = wantsAll ? opt.value === "__all__" : currentSubchapterKeys.includes(opt.value);
+      }
+    }
+
+    function resetDeckFromSelection() {
+      updateCsvColumnVisibility();
+      populateCardLimitSelect();
+      cards = getCurrentCards();
+      stack = shuffle(cards.slice());
+      current = null;
+      schedulerNow = 0;
+      dueById.clear();
+      lastShownById.clear();
+      phase = "question";
+      seenCount = 0;
+      uniqueShownIds = new Set();
+      questionShownAt = null;
+      answerShownAt = null;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      clearPdfDisplay();
+      stopTimer();
+      showNextQuestion();
+    }
+
+    populateSubjectSelect();
+    populateChapterSelect();
+    populateSubchapterSelect();
+    populateCardLimitSelect();
+    populateLanguageDrawModeSelect();
+    updateCsvColumnVisibility();
+
+    subjectSelectEl.addEventListener("change", (event) => {
+      currentSubjectKey = event.target.value;
+      // Si on passe à "Toutes", réinitialiser le chapitre à "Tous"
+      if (currentSubjectKey === "__all__") {
+        currentChapterKeys = ["__all__"];
+      }
+      currentSubchapterKeys = ["__all__"];
+      populateChapterSelect();
+      populateSubchapterSelect();
+      populateCardLimitSelect();
+      populateLanguageDrawModeSelect();
+      resetDeckFromSelection();
+    });
+
+    chapterSelectEl.addEventListener("change", (event) => {
+      const values = Array.from(event.target.selectedOptions)
+        .map((opt) => opt.value)
+        .filter((v) => v !== "");
+
+      if (values.includes("__all__")) {
+        currentChapterKeys = ["__all__"];
+      } else {
+        currentChapterKeys = values;
+      }
+
+      // Assurer une cohérence UI: quand "__all__" est sélectionné, on désélectionne les autres
+      const wantsAll = Array.isArray(currentChapterKeys) && currentChapterKeys.includes("__all__");
+      for (const opt of chapterSelectEl.options) {
+        opt.selected = wantsAll ? opt.value === "__all__" : currentChapterKeys.includes(opt.value);
+      }
+
+      // Mettre à jour sous-chapitres (affiché seulement si 1 chapitre sélectionné)
+      currentSubchapterKeys = ["__all__"];
+      populateSubchapterSelect();
+      resetDeckFromSelection();
+    });
+
+    if (subchapterSelectEl) {
+      subchapterSelectEl.addEventListener("change", (event) => {
+        const values = Array.from(event.target.selectedOptions)
+          .map((opt) => opt.value)
+          .filter((v) => v !== "");
+
+        if (values.includes("__all__") || values.length === 0) {
+          currentSubchapterKeys = ["__all__"];
+        } else {
+          currentSubchapterKeys = values;
+        }
+
+        const wantsAll = Array.isArray(currentSubchapterKeys) && currentSubchapterKeys.includes("__all__");
+        for (const opt of subchapterSelectEl.options) {
+          opt.selected = wantsAll ? opt.value === "__all__" : currentSubchapterKeys.includes(opt.value);
+        }
+
+        resetDeckFromSelection();
+      });
+    }
+
+    function enableSliderWheel(sliderEl) {
+      if (!sliderEl) return;
+      let deltaAccumulator = 0;
+      let clearTimer = null;
+      const THRESHOLD = 90; // Seuil en pixels requis pour faire défiler d'une unité
+
+      sliderEl.addEventListener("wheel", (event) => {
+        event.preventDefault();
+
+        // Réinitialiser l'accumulateur si le défilement s'arrête
+        clearTimeout(clearTimer);
+        clearTimer = setTimeout(() => {
+          deltaAccumulator = 0;
+        }, 200);
+
+        deltaAccumulator += event.deltaY;
+
+        if (Math.abs(deltaAccumulator) >= THRESHOLD) {
+          const min = Number(sliderEl.min) || 1;
+          const max = Number(sliderEl.max) || 1;
+          const step = Number(sliderEl.step) || 1;
+          let currentVal = Number(sliderEl.value) || 1;
+
+          const stepsToMove = Math.floor(Math.abs(deltaAccumulator) / THRESHOLD);
+          const direction = deltaAccumulator > 0 ? 1 : -1;
+
+          currentVal = currentVal + direction * stepsToMove * step;
+          currentVal = Math.max(min, Math.min(max, currentVal));
+
+          // Conserver le reste au-delà du seuil
+          deltaAccumulator = deltaAccumulator % THRESHOLD;
+
+          if (currentVal !== Number(sliderEl.value)) {
+            sliderEl.value = String(currentVal);
+            sliderEl.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }, { passive: false });
+    }
+
+    if (frenchSegmentStartRangeEl) {
+      enableSliderWheel(frenchSegmentStartRangeEl);
+      frenchSegmentStartRangeEl.addEventListener("input", (event) => {
+        const value = Number(event.target.value) || 1;
+        currentFrenchSegmentStart = value;
+        if (currentFrenchSegmentStart > currentFrenchSegmentEnd) {
+          currentFrenchSegmentEnd = currentFrenchSegmentStart;
+          if (frenchSegmentEndRangeEl) frenchSegmentEndRangeEl.value = String(currentFrenchSegmentEnd);
+        }
+        if (frenchSegmentStartValueEl) frenchSegmentStartValueEl.textContent = String(currentFrenchSegmentStart);
+        if (frenchSegmentEndValueEl) frenchSegmentEndValueEl.textContent = String(currentFrenchSegmentEnd);
+        updateFrenchSegmentMeta((getRawCardsForSelection() || []).length);
+        resetDeckFromSelection();
+      });
+    }
+
+    if (frenchSegmentEndRangeEl) {
+      enableSliderWheel(frenchSegmentEndRangeEl);
+      frenchSegmentEndRangeEl.addEventListener("input", (event) => {
+        const value = Number(event.target.value) || 1;
+        currentFrenchSegmentEnd = value;
+        if (currentFrenchSegmentEnd < currentFrenchSegmentStart) {
+          currentFrenchSegmentStart = currentFrenchSegmentEnd;
+          if (frenchSegmentStartRangeEl) frenchSegmentStartRangeEl.value = String(currentFrenchSegmentStart);
+        }
+        if (frenchSegmentStartValueEl) frenchSegmentStartValueEl.textContent = String(currentFrenchSegmentStart);
+        if (frenchSegmentEndValueEl) frenchSegmentEndValueEl.textContent = String(currentFrenchSegmentEnd);
+        updateFrenchSegmentMeta((getRawCardsForSelection() || []).length);
+        resetDeckFromSelection();
+      });
+    }
+
+    // Gestion de l'import de fichiers (images ou CSV) ou dossiers
+    async function handleFileImport(files) {
+      if (!files || files.length === 0) return;
+
+      try {
+        const imported = await buildDeckConfigFromFiles(files);
+        const importedSubjects = Object.keys(imported);
+        if (importedSubjects.length === 0) {
+          alert("Aucun fichier image, PDF ou CSV valide trouvé.");
+          return;
+        }
+
+        for (const key in deckConfig) delete deckConfig[key];
+        for (const key in imported) deckConfig[key] = imported[key];
+
+        currentSubjectKey = importedSubjects[0];
+        const firstChapters = Object.keys(deckConfig[currentSubjectKey].chapters || {});
+        currentChapterKeys = firstChapters.length ? [firstChapters[0]] : [];
+
+        populateSubjectSelect();
+        populateChapterSelect();
+        currentSubchapterKeys = ["__all__"];
+        populateSubchapterSelect();
+        populateCardLimitSelect();
+        populateLanguageDrawModeSelect();
+        resetDeckFromSelection();
+      } catch (err) {
+        console.error("Erreur lors de l'import:", err);
+        alert("Erreur lors de l'import des fichiers. Vérifiez la console pour plus de détails.");
+      }
+    }
+
+    if (importFolderBtnEl && folderInputEl) {
+      importFolderBtnEl.addEventListener("click", () => {
+        folderInputEl.value = "";
+        folderInputEl.click();
+      });
+      folderInputEl.addEventListener("change", (event) => {
+        handleFileImport(event.target.files);
+      });
+    }
+
+    if (importFileBtnEl && fileInputEl) {
+      importFileBtnEl.addEventListener("click", () => {
+        fileInputEl.value = "";
+        fileInputEl.click();
+      });
+      fileInputEl.addEventListener("change", (event) => {
+        handleFileImport(event.target.files);
+      });
+    }
+
+    const csvColumnSwitchEl = document.getElementById("csv-column-switch");
+    if (csvColumnSwitchEl) {
+      csvColumnSwitchEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".switch-btn");
+        if (!btn) return;
+        const val = btn.dataset.value;
+        if (!val || val === currentCsvColumnMode) return;
+
+        currentCsvColumnMode = val;
+
+        const buttons = csvColumnSwitchEl.querySelectorAll(".switch-btn");
+        buttons.forEach((b) => {
+          const isActive = b.dataset.value === currentCsvColumnMode;
+          b.classList.toggle("active", isActive);
+          b.setAttribute("aria-checked", isActive ? "true" : "false");
+        });
+
+        resetDeckFromSelection();
+      });
+    }
+
+    // --- Utilitaires ---
+    function basename(path) {
+      return path.split("/").pop();
+    }
+
+    function stem(path) {
+      const base = basename(path);
+      const i = base.lastIndexOf(".");
+      return i === -1 ? base : base.slice(0, i);
+    }
+
+    function updateStatus() {
+      const total = Array.isArray(cards) ? cards.length : 0;
+      const uniques = uniqueShownIds ? uniqueShownIds.size : 0;
+      const allIds = new Set((Array.isArray(cards) ? cards : []).map(cardDebugId).filter(Boolean));
+      const missing = [];
+      for (const id of allIds) {
+        if (!uniqueShownIds.has(id)) missing.push(id);
+      }
+      const missingCount = missing.length;
+
+      counterEl.textContent = `Cartes vues : ${seenCount} | Uniques : ${uniques}/${total}`;
+      stackInfoEl.textContent =
+        `Cartes dans la pile : ${(stack ? stack.length : 0) + (current ? 1 : 0)}` +
+        (missingCount ? ` | Jamais vues : ${missingCount}` : "");
+
+      // Si peu de cartes manquent, les afficher (utile pour debug)
+      if (missingCount > 0 && missingCount <= 3 && phaseEl && phase === "question") {
+        const pretty = missing
+          .slice(0, 3)
+          .map((m) => {
+            const base = m.split("/").pop() || m;
+            return displayNameFromFilename(base);
+          })
+          .join(" • ");
+        const revealLabel =
+          current && current.kind === "pdf"
+            ? "le PDF"
+            : (current && current.kind === "text" ? "la réponse" : "l'image");
+        phaseEl.textContent = `Appuie sur Entrée pour révéler ${revealLabel}. (Manquantes: ${pretty})`;
+      }
+    }
+
+    function cardDebugId(c) {
+      if (!c) return "";
+      if (c.file) {
+        const rel = c.file.webkitRelativePath || c.file.name || "";
+        const size = typeof c.file.size === "number" ? c.file.size : "";
+        const lm = typeof c.file.lastModified === "number" ? c.file.lastModified : "";
+        return `${rel}::${size}::${lm}`;
+      }
+      if (c.path) return c.path;
+      if (c.kind === "text") return `${c.col1 || ""}::${c.col2 || ""}::${c.title || ""}::${c.answer || ""}`;
+      return c.title || "";
+    }
+
+    function pickNextCardIndex() {
+      if (!stack || stack.length === 0) return -1;
+      let bestIdx = 0;
+      let bestDue = Infinity;
+      let bestAge = -Infinity;
+
+      for (let i = 0; i < stack.length; i++) {
+        const c = stack[i];
+        const id = cardDebugId(c);
+        const due = dueById.has(id) ? dueById.get(id) : 0;
+        // Ne plus avantager artificiellement les cartes "jamais vues" :
+        // elles restent éligibles, mais ne forcent plus un tour complet initial.
+        const last = lastShownById.has(id) ? lastShownById.get(id) : schedulerNow;
+        const age = schedulerNow - last;
+
+        // 1) priorité aux cartes "due" (due <= now), parmi elles on prend la plus vieille
+        // 2) si aucune n'est due, on prend la due la plus proche (due minimale)
+        const isDue = due <= schedulerNow;
+        const bestIsDue = bestDue <= schedulerNow;
+
+        if (isDue && !bestIsDue) {
+          bestIdx = i;
+          bestDue = due;
+          bestAge = age;
+          continue;
+        }
+        if (isDue && bestIsDue) {
+          if (age > bestAge) {
+            bestIdx = i;
+            bestDue = due;
+            bestAge = age;
+          }
+          continue;
+        }
+        if (!isDue && !bestIsDue) {
+          if (due < bestDue) {
+            bestIdx = i;
+            bestDue = due;
+            bestAge = age;
+          }
+        }
+      }
+
+      return bestIdx;
+    }
+
+    function stopTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      if (timerEl) {
+        timerEl.textContent = "";
+      }
+    }
+
+    function startTimerInterval() {
+      stopTimer();
+      timerInterval = setInterval(() => {
+        if (questionShownAt == null) return;
+        const seconds = (performance.now() - questionShownAt) / 1000;
+        if (timerEl) {
+          timerEl.textContent = `${seconds.toFixed(1)} s`;
+        }
+      }, 100);
+    }
+
+    // --- Affichage des cartes ---
+    function showNextQuestion() {
+      if (stack.length === 0) {
+        if (Object.keys(deckConfig).length === 0) {
+          titleEl.textContent = "Aucune carte – utilise « Importer » (dossier ou fichiers)";
+          phaseEl.textContent = "";
+        } else {
+          titleEl.textContent = "Plus aucune carte dans la pile. Terminé 🎉";
+          phaseEl.textContent = "";
+        }
+        imgEl.style.display = "none";
+        clearPdfDisplay();
+        stopTimer();
+        updateStatus();
+        return;
+      }
+
+      const idx = pickNextCardIndex();
+      current = idx >= 0 ? stack.splice(idx, 1)[0] : null;
+      if (!current) return;
+      const id = cardDebugId(current);
+      if (id) uniqueShownIds.add(id);
+      if (id) lastShownById.set(id, schedulerNow);
+      let displayName = current && current.title ? current.title : "";
+
+      // En mode "Tous" ou "Toutes", préfixer par Chapitre ou Matière->Chapitre
+      const wantsAllChapters = Array.isArray(currentChapterKeys) && currentChapterKeys.includes("__all__");
+      const selectedSubsetCount = Array.isArray(currentChapterKeys)
+        ? currentChapterKeys.filter((k) => k !== "__all__").length
+        : 0;
+      // Ordre souhaité: Chapitre → Sous-chapitre → Titre
+      if (current && current._subchapterLabel) {
+        displayName = `${current._subchapterLabel} → ${displayName}`;
+      }
+      if (current && current._chapterLabel && (wantsAllChapters || selectedSubsetCount > 1)) {
+        displayName = `${current._chapterLabel} → ${displayName}`;
+      }
+      if (current && current._subjectLabel && currentSubjectKey === "__all__") {
+        displayName = `${current._subjectLabel} → ${displayName}`;
+      }
+
+      phase = "question";
+      titleEl.textContent = ` ${displayName}`;
+      
+      // Masquer l'image, le PDF et le texte
+      imgEl.style.display = "none";
+      imgEl.src = "";
+      clearPdfDisplay();
+      if (textAnswerEl) {
+        textAnswerEl.style.display = "none";
+        textAnswerEl.textContent = "";
+      }
+      
+      // Adapter le message selon le type de carte
+      if (current && current.kind === "text") {
+        phaseEl.textContent = "Appuie sur Entrée pour révéler la réponse.";
+      } else if (current && current.kind === "pdf") {
+        phaseEl.textContent = "Appuie sur Entrée pour révéler le PDF.";
+      } else {
+        phaseEl.textContent = "Appuie sur Entrée pour révéler l'image.";
+      }
+      
+      answerShownAt = null;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      stopTimer();
+      // Démarre le chrono dès que le titre est affiché
+      questionShownAt = performance.now();
+      startTimerInterval();
+      updateStatus();
+    }
+
+    function showCurrentImage() {
+      if (!current) return;
+      
+      // Arrête le chrono quand la réponse est révélée
+      answerShownAt = performance.now();
+      stopTimer();
+      // Affiche le temps final (entre titre et révélation)
+      if (questionShownAt !== null && timerEl) {
+        const seconds = (answerShownAt - questionShownAt) / 1000;
+        timerEl.textContent = `${seconds.toFixed(1)} s`;
+      }
+      
+      phase = "answer";
+      phaseEl.textContent =
+        "Tape un chiffre de 1 à 9 pour choisir la position, ou Entrée pour laisser le chrono décider.";
+
+      // Mémoriser la dernière carte révélée (pour la flèche gauche)
+      lastRevealedCard = current;
+
+      clearPdfDisplay();
+      
+      // Gérer les cartes textuelles
+      if (current.kind === "text") {
+        imgEl.style.display = "none";
+        imgEl.src = "";
+        if (textAnswerEl) {
+          textAnswerEl.textContent = current.answer || "";
+          textAnswerEl.style.display = "block";
+        }
+        return;
+      }
+
+      // Gérer les cartes PDF
+      if (current.kind === "pdf") {
+        imgEl.onerror = null;
+        imgEl.onload = null;
+        imgEl.style.display = "none";
+        imgEl.src = "";
+        if (textAnswerEl) {
+          textAnswerEl.style.display = "none";
+          textAnswerEl.textContent = "";
+        }
+        renderPdfCard(current, { isPreview: false });
+        return;
+      }
+      
+      // Gérer les cartes images (comportement normal)
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+        currentObjectUrl = null;
+      }
+      if (textAnswerEl) {
+        textAnswerEl.style.display = "none";
+        textAnswerEl.textContent = "";
+      }
+      
+      // Réinitialiser les événements avant de charger une nouvelle image
+      imgEl.onerror = null;
+      imgEl.onload = null;
+      
+      if (current.file) {
+        try {
+          // Essayer d'abord avec createObjectURL
+          currentObjectUrl = URL.createObjectURL(current.file);
+          
+          let loadAttempted = false;
+          
+          // Définir les gestionnaires d'événements avant de définir src
+          imgEl.onerror = (e) => {
+            if (!loadAttempted) {
+              loadAttempted = true;
+              console.error(`✗ Erreur lors du chargement de l'image: ${current.file.name}`);
+              console.error("Type de fichier:", current.file.type);
+              console.error("Taille:", current.file.size);
+
+              const lowerName = (current.file.name || "").toLowerCase();
+              const isHeic = /\.(heic|heif)$/i.test(lowerName) || (current.file.type || "").toLowerCase().includes("heic") || (current.file.type || "").toLowerCase().includes("heif");
+              if (isHeic) {
+                imgEl.style.display = "none";
+                imgEl.src = "";
+                if (textAnswerEl) {
+                  textAnswerEl.style.display = "block";
+                  textAnswerEl.textContent =
+                    "Cette image est en .HEIC/.HEIF. Chrome ne sait pas toujours les afficher.\n" +
+                    "Solution simple : convertir en .JPG (ou .PNG) puis réimporter.";
+                }
+                return;
+              }
+              
+              // Essayer avec FileReader comme solution de secours
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                imgEl.src = e.target.result;
+                console.log(`✓ Image chargée via FileReader: ${current.file.name}`);
+                imgEl.style.display = "block";
+              };
+              reader.onerror = () => {
+                console.error(`✗ Échec du chargement via FileReader pour: ${current.file.name}`);
+                imgEl.style.display = "none";
+                if (textAnswerEl) {
+                  textAnswerEl.style.display = "block";
+                  textAnswerEl.textContent =
+                    `Erreur de chargement de l'image.\n` +
+                    `Titre: ${current.title || ""}\n` +
+                    `Fichier: ${current.file && current.file.name ? current.file.name : ""}\n` +
+                    `Astuce: convertis éventuellement l'image (ex: HEIC -> JPG/PNG).`;
+                }
+                if (phaseEl) {
+                  phaseEl.textContent = "Erreur de chargement: appuie sur Entrée pour continuer.";
+                }
+              };
+              reader.readAsDataURL(current.file);
+            }
+          };
+          
+          imgEl.onload = () => {
+            if (!loadAttempted) {
+              loadAttempted = true;
+              console.log(`✓ Image chargée avec succès: ${current.file.name}`);
+              // S'assurer que l'image est visible après le chargement
+              imgEl.style.display = "block";
+              // Vérifier que l'image a bien une taille
+              if (imgEl.naturalWidth === 0 && imgEl.naturalHeight === 0) {
+                console.warn("⚠ Image chargée mais dimensions nulles:", current.file.name);
+              }
+            }
+          };
+          
+          // Définir la source après avoir défini les événements
+          // S'assurer que l'image est visible avant le chargement
+          imgEl.style.display = "block";
+          imgEl.src = currentObjectUrl;
+          
+        } catch (err) {
+          console.error(`Erreur lors de la création de l'URL blob pour ${current.file.name}:`, err);
+          imgEl.src = "";
+          imgEl.style.display = "none";
+          if (textAnswerEl) {
+            textAnswerEl.style.display = "block";
+            textAnswerEl.textContent =
+              `Erreur création URL image.\n` +
+              `Titre: ${current.title || ""}\n` +
+              `Fichier: ${current.file && current.file.name ? current.file.name : ""}`;
+          }
+        }
+      } else if (current.path) {
+        imgEl.onerror = () => {
+          console.error(`Erreur lors du chargement de l'image avec le chemin: ${current.path}`);
+        };
+        imgEl.onload = () => {
+          console.log(`✓ Image chargée depuis le chemin: ${current.path}`);
+        };
+        imgEl.src = current.path;
+      } else {
+        console.warn("Aucun fichier ou chemin disponible pour la carte:", current);
+        imgEl.src = "";
+        imgEl.style.display = "none";
+      }
+    }
+
+    function enterPreviousPreview() {
+      if (!lastRevealedCard || isPreviewingPrevious) return;
+
+      // Snapshot de l'état UI courant pour pouvoir le restaurer à l'identique
+      previewSnapshot = {
+        title: titleEl.textContent,
+        phaseText: phaseEl.textContent,
+        imgSrc: imgEl.src,
+        imgDisplay: imgEl.style.display,
+        textAnswer: textAnswerEl ? textAnswerEl.textContent : "",
+        textAnswerDisplay: textAnswerEl ? textAnswerEl.style.display : "none",
+        pdfViewerNodes: pdfViewerEl ? Array.from(pdfViewerEl.childNodes) : [],
+        pdfViewerDisplay: pdfViewerEl ? pdfViewerEl.style.display : "none",
+        pdfViewerSinglePage: pdfViewerEl ? pdfViewerEl.classList.contains("single-page") : false,
+        pdfViewerScrollTop: pdfViewerEl ? pdfViewerEl.scrollTop : 0,
+        pdfFrameSrc: pdfFrameEl ? pdfFrameEl.getAttribute("src") : "about:blank",
+        pdfFrameDisplay: pdfFrameEl ? pdfFrameEl.style.display : "none",
+        rerenderCurrentPdfOnExit: Boolean(phase === "answer" && current && current.kind === "pdf" && isRenderingCurrentPdf),
+        timerText: timerEl ? timerEl.textContent : "",
+        phaseValue: phase,
+        timerWasRunning: timerInterval !== null && questionShownAt !== null,
+        timerElapsedMs: timerInterval !== null && questionShownAt !== null ? (performance.now() - questionShownAt) : 0
+      };
+
+      isPreviewingPrevious = true;
+
+      // Mettre le chrono en pause pendant l'aperçu
+      if (previewSnapshot.timerWasRunning) {
+        stopTimer();
+      }
+
+      // Nettoyer tout aperçu précédent
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+
+      // Affichage de l'aperçu
+      titleEl.textContent = `⟵ Précédent : ${lastRevealedCard.title || ""}`.trim();
+      phaseEl.textContent = "Aperçu — appuie sur Entrée pour revenir.";
+      if (timerEl) timerEl.textContent = "";
+
+      // Masquer d'abord tout (en détachant sans détruire les canvas PDF déjà rendus)
+      pdfRenderToken += 1;
+      isRenderingCurrentPdf = false;
+      cleanupActivePdfObjects();
+      imgEl.onerror = null;
+      imgEl.onload = null;
+      imgEl.src = "";
+      imgEl.style.display = "none";
+      if (pdfViewerEl) {
+        while (pdfViewerEl.firstChild) pdfViewerEl.removeChild(pdfViewerEl.firstChild);
+        pdfViewerEl.style.display = "none";
+        pdfViewerEl.classList.remove("single-page");
+      }
+      if (pdfFrameEl) {
+        pdfFrameEl.src = "about:blank";
+        pdfFrameEl.style.display = "none";
+      }
+      if (textAnswerEl) {
+        textAnswerEl.textContent = "";
+        textAnswerEl.style.display = "none";
+      }
+
+      if (lastRevealedCard.kind === "text") {
+        if (textAnswerEl) {
+          textAnswerEl.textContent = lastRevealedCard.answer || "";
+          textAnswerEl.style.display = "block";
+        }
+        return;
+      }
+
+      if (lastRevealedCard.kind === "pdf") {
+        renderPdfCard(lastRevealedCard, { isPreview: true });
+        return;
+      }
+
+      // Carte image : créer une URL blob à la demande (ou utiliser path si dispo)
+      if (lastRevealedCard.file) {
+        try {
+          previewObjectUrl = URL.createObjectURL(lastRevealedCard.file);
+          imgEl.style.display = "block";
+          imgEl.src = previewObjectUrl;
+        } catch (e) {
+          imgEl.style.display = "none";
+        }
+      } else if (lastRevealedCard.path) {
+        imgEl.style.display = "block";
+        imgEl.src = lastRevealedCard.path;
+      }
+    }
+
+    function exitPreviousPreview() {
+      if (!isPreviewingPrevious) return;
+      isPreviewingPrevious = false;
+
+      pdfRenderToken += 1;
+      cleanupActivePdfObjects();
+      if (pdfViewerEl) {
+        pdfViewerEl.innerHTML = "";
+        pdfViewerEl.style.display = "none";
+      }
+      if (pdfFrameEl) {
+        pdfFrameEl.src = "about:blank";
+        pdfFrameEl.style.display = "none";
+      }
+
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+        previewObjectUrl = null;
+      }
+
+      if (!previewSnapshot) return;
+
+      titleEl.textContent = previewSnapshot.title;
+      phaseEl.textContent = previewSnapshot.phaseText;
+      phase = previewSnapshot.phaseValue;
+
+      imgEl.src = previewSnapshot.imgSrc || "";
+      imgEl.style.display = previewSnapshot.imgDisplay || "none";
+
+      if (textAnswerEl) {
+        textAnswerEl.textContent = previewSnapshot.textAnswer || "";
+        textAnswerEl.style.display = previewSnapshot.textAnswerDisplay || "none";
+      }
+
+      if (previewSnapshot.rerenderCurrentPdfOnExit && current && current.kind === "pdf") {
+        renderPdfCard(current, { isPreview: false });
+      } else {
+        if (pdfViewerEl) {
+          pdfViewerEl.classList.toggle("single-page", Boolean(previewSnapshot.pdfViewerSinglePage));
+          for (const node of previewSnapshot.pdfViewerNodes || []) {
+            pdfViewerEl.appendChild(node);
+          }
+          pdfViewerEl.style.display = previewSnapshot.pdfViewerDisplay || "none";
+          pdfViewerEl.scrollTop = previewSnapshot.pdfViewerScrollTop || 0;
+        }
+        if (pdfFrameEl) {
+          pdfFrameEl.style.display = previewSnapshot.pdfFrameDisplay || "none";
+          pdfFrameEl.src = previewSnapshot.pdfFrameSrc || "about:blank";
+        }
+      }
+
+      if (timerEl) timerEl.textContent = previewSnapshot.timerText || "";
+
+      // Reprendre le chrono exactement où il était
+      if (previewSnapshot.timerWasRunning) {
+        questionShownAt = performance.now() - (previewSnapshot.timerElapsedMs || 0);
+        startTimerInterval();
+      }
+      previewSnapshot = null;
+    }
+
+    // Adapter l'échelle d'un PDF affiché si la fenêtre est redimensionnée
+    let pdfResizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (isPreviewingPrevious || phase !== "answer" || !current || current.kind !== "pdf") return;
+      if (!pdfViewerEl || pdfViewerEl.style.display === "none") return;
+      clearTimeout(pdfResizeTimer);
+      pdfResizeTimer = setTimeout(() => {
+        if (isPreviewingPrevious || phase !== "answer" || !current || current.kind !== "pdf") return;
+        const maxScroll = pdfViewerEl.scrollHeight - pdfViewerEl.clientHeight;
+        const ratio = maxScroll > 0 ? pdfViewerEl.scrollTop / maxScroll : 0;
+        renderPdfCard(current, { isPreview: false, preserveScrollRatio: ratio });
+      }, 220);
+    });
+
+    // --- Gestion de la pile ---
+    function computeNewPosition(stackLength, rating) {
+      if (stackLength <= 1) return 0;
+      const fraction = rating / 10.0; // 1 -> 0.1, 9 -> 0.9
+      let pos = Math.floor(fraction * stackLength);
+      if (pos < 0) pos = 0;
+      if (pos > stackLength - 1) pos = stackLength - 1;
+      return pos;
+    }
+
+    function reinsertCurrent(rating) {
+      if (!current) return;
+      const id = cardDebugId(current);
+
+      // Delay en "tours" (plus la note est haute, plus ça revient vite)
+      const len = Math.max(1, stack.length + 1);
+      // Empêche la même carte de sortir 2 fois de suite quand il y a plusieurs cartes.
+      // (si une seule carte existe, on ne peut pas éviter la répétition)
+      const minDelay = len > 1 ? 2 : 1;
+      const maxDelay = Math.max(2, Math.round(len * 2.5));
+      const t = (9 - Math.max(1, Math.min(9, rating))) / 8; // rating 9 => 0 ; rating 1 => 1
+      const delay = Math.round(minDelay + t * (maxDelay - minDelay));
+
+      if (id) dueById.set(id, schedulerNow + delay);
+
+      // Remettre la carte dans la liste des candidates
+      stack.push(current);
+      current = null;
+      seenCount += 1;
+      schedulerNow += 1;
+    }
+
+    // Calcule une note automatique (1 à 9) en fonction du temps de réponse
+    // Plus tu réponds vite, plus la carte va vers le bas de la pile (note proche de 1).
+    // Plus tu réponds lentement, plus elle revient vers le haut (note proche de 9).
+    function computeAutoRatingFromTime(seconds) {
+      const clamped = Math.max(5, Math.min(seconds, 30)); // borne entre 5 et 30 s
+      const rating = 1 + (clamped / 30) * 8;              // <5 s -> 1 ; >30 s -> 9
+      return Math.round(rating);
+    }
+
+    // --- Raccourcis clavier ---
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "q" || event.key === "Q") {
+        window.close();
+        return;
+      }
+
+      // Si on est en aperçu, Entrée sert uniquement à revenir
+      if (isPreviewingPrevious) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          exitPreviousPreview();
+        }
+        return;
+      }
+
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        enterPreviousPreview();
+        return;
+      }
+
+      if (!current) return;
+
+      if (event.key === "Enter") {
+        event.preventDefault();
+        if (phase === "question") {
+          showCurrentImage();
+        } else {
+          // Utiliser le chrono pour décider où replacer la carte
+          // Le temps utilisé est celui entre l'affichage du titre et la révélation de l'image
+          let rating = 1;
+          if (questionShownAt !== null && answerShownAt !== null) {
+            const seconds = (answerShownAt - questionShownAt) / 1000;
+            rating = computeAutoRatingFromTime(seconds);
+          }
+          reinsertCurrent(rating);
+          showNextQuestion();
+        }
+      } else if (/^[1-9]$/.test(event.key)) {
+        if (phase !== "answer") return;
+        const rating = parseInt(event.key, 10);
+        reinsertCurrent(rating);
+        showNextQuestion();
+      }
+    });
+
+    // --- Support tactile ---
+    if (isTouchDevice && cardEl) {
+      cardEl.addEventListener("click", (event) => {
+        // Ignorer les clics sur les sélecteurs et boutons
+        if (event.target.closest(".selectors") || 
+            event.target.closest("select") || 
+            event.target.closest("button") ||
+            event.target.closest("input")) {
+          return;
+        }
+
+        if (!current) return;
+
+        if (phase === "question") {
+          // Phase question : clic = révéler l'image/réponse
+          event.preventDefault();
+          showCurrentImage();
+        } else if (phase === "answer") {
+          // Phase answer : position du clic détermine la note (1-9)
+          // Gauche = 9 (revient vite), Droite = 1 (revient tard)
+          event.preventDefault();
+          
+          const rect = cardEl.getBoundingClientRect();
+          const clickX = event.clientX - rect.left;
+          const cardWidth = rect.width;
+          
+          // Convertir la position X en note 1-9
+          // Clic à gauche (0%) = 9, clic à droite (100%) = 1
+          const fraction = clickX / cardWidth;
+          const rating = Math.max(1, Math.min(9, Math.round(1 + (1 - fraction) * 8)));
+          
+          reinsertCurrent(rating);
+          showNextQuestion();
+        }
+      });
+      
+      // Ajouter un style pour indiquer que c'est tactile
+      cardEl.style.cursor = "pointer";
+    }
+
+    // Démarrage
+    showNextQuestion();
+  </script>
+</body>
+</html>
+
